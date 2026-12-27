@@ -40,17 +40,38 @@ const formatCoordinates = (geometry) => {
   })}`;
 };
 
+const formatSource = (value: string) => {
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" || url.protocol === "http:") {
+      const link = document.createElement("a");
+      link.href = url.href;
+      link.textContent = value;
+      return link;
+    }
+  } catch {
+    // A source can also be a plain text attribution.
+  }
+  return value;
+};
+
 const mapMarkers = (feature) => {
   const marker = L.marker(feature.geometry.coordinates.reverse(), {
     icon: createIcon(feature.properties),
   });
 
-  const coordinatesLine = formatCoordinates(feature.geometry);
-  const metaDataLines = Object.entries(feature.properties).map(
-    (keyValuePair) => `${keyValuePair[0]}: ${keyValuePair[1]}`
-  );
+  const popup = document.createElement("div");
+  popup.innerHTML = formatCoordinates(feature.geometry);
+  Object.entries(feature.properties).forEach(([key, value]) => {
+    popup.append(document.createElement("br"), `${key}: `);
+    popup.append(
+      key === "source" && typeof value === "string"
+        ? formatSource(value)
+        : String(value)
+    );
+  });
 
-  marker.bindPopup([coordinatesLine, ...metaDataLines].join("<br>"));
+  marker.bindPopup(popup);
   return marker;
 };
 
